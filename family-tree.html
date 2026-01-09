@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刘氏族谱管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'SimSun', 'Noto Serif SC', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, rgba(255,215,0,0.1) 0%, rgba(218,165,32,0.1) 100%);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(218,165,32,0.3);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        header h1 {
+            color: #daa520;
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        header p {
+            color: #daa520;
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+        
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 180px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(218,165,32,0.2) 0%, rgba(184,134,11,0.2) 100%);
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(218,165,32,0.3);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #daa520;
+        }
+        
+        .stat-card .label {
+            color: #daa520;
+            margin-top: 5px;
+            font-size: 0.95em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 1100px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(245,245,245,0.95) 100%);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            height: fit-content;
+            max-height: calc(100vh - 200px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-title {
+            color: #8b4513;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #daa520;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .generation-selector {
+            margin-bottom: 15px;
+        }
+        
+        .generation-selector label {
+            display: block;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .generation-selector select {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #daa520;
+            border-radius: 10px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            background: #f5f5f5;
+            font-size: 0.95em;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .search-box input:focus {
+            background: #fff;
+            border-color: #daa520;
+            box-shadow: 0 0 0 3px rgba(218,165,32,0.2);
+        }
+        
+        .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1em;
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .filter-tab {
+            flex: 1;
+            padding: 10px 5px;
+            border: 2px solid #daa520;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s;
+            background: white;
+            color: #daa520;
+        }
+        
+        .filter-tab.active {
+            background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+            color: white;
+        }
+        
+        .member-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .member-item {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .member-item:hover {
+            background: #fff8dc;
+            border-left-color: #daa520;
+            transform: translateX(5px);
+        }
+        
+        .member-item.selected {
+            background: linear-gradient(135deg, rgba(218,165,32,0.2) 0%, rgba(184,134,11,0.2) 100%);
+            border-left-color: #daa520;
+        }
+        
+        .member-item .sex-icon {
+            font-size: 1.3em;
+        }
+        
+        .member-item .info {
+            flex: 1;
+        }
+        
+        .member-item .name {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.05em;
+        }
+        
+        .member-item .meta {
+            color: #888;
+            font-size: 0.8em;
+            margin-top: 3px;
+        }
+        
+        .member-item .tag {
+            font-size: 0.7em;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #daa520;
+            color: white;
+        }
+        
+        .member-item .tag.keyi {
+            background: #e74c3c;
+        }
+        
+        .content-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(250,250,250,0.95) 100%);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .card-title {
+            font-size: 1.5em;
+            color: #8b4513;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(218,165,32,0.4);
+        }
+        
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .detail-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .detail-section {
+            background: #fffaf0;
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(218,165,32,0.3);
+        }
+        
+        .detail-section h3 {
+            color: #8b4513;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(218,165,32,0.3);
+            font-size: 1.1em;
+        }
+        
+        .detail-item {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-item .label {
+            color: #888;
+        }
+        
+        .detail-item .value {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.4;
+        }
+        
+        .tree-container {
+            background: linear-gradient(180deg, #fff8dc 0%, #faf0e6 100%);
+            border-radius: 15px;
+            padding: 30px;
+            min-height: 300px;
+            overflow-x: auto;
+        }
+        
+        .generation-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        .generation-label {
+            min-width: 80px;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            margin-right: 20px;
+            box-shadow: 0 3px 10px rgba(218,165,32,0.3);
+        }
+        
+        .members-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            flex: 1;
+        }
+        
+        .tree-member {
+            padding: 15px 20px;
+            background: white;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 120px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid #e0e0e0;
+            position: relative;
+        }
+        
+        .tree-member:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(218,165,32,0.3);
+            border-color: #daa520;
+        }
+        
+        .tree-member.selected {
+            border-color: #daa520;
+            box-shadow: 0 0 0 3px rgba(218,165,32,0.3);
+        }
+        
+        .tree-member.male {
+            border-left: 4px solid #3498db;
+        }
+        
+        .tree-member.female {
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .tree-member .sex-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+        }
+        
+        .tree-member.male .sex-badge {
+            background: #3498db;
+            color: white;
+        }
+        
+        .tree-member.female .sex-badge {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .tree-member .name {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin: 5px 0;
+        }
+        
+        .tree-member .title {
+            font-size: 0.85em;
+            color: #888;
+        }
+        
+        .tree-member .mother {
+            font-size: 0.75em;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 550px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .modal-title {
+            font-size: 1.5em;
+            color: #8b4513;
+        }
+        
+        .modal-close {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: #f5f5f5;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.5em;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-close:hover {
+            background: #e0e0e0;
+            transform: rotate(90deg);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 500px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #daa520;
+            box-shadow: 0 0 0 3px rgba(218,165,32,0.2);
+        }
+        
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+            color: white;
+            border-radius: 10px;
+            z-index: 2000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(218,165,32,0.4);
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.error {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            box-shadow: 0 10px 30px rgba(231,76,60,0.4);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #daa520 0%, #b8860b 100%);
+            border-radius: 10px;
+        }
+        
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #f0f0f0;
+        }
+        
+        .full-width-btn {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏯 刘氏族谱</h1>
+            <p>承先启后 · 源远流长</p>
+        </header>
+        
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="number" id="totalCount">0</div>
+                <div class="label">总人数</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="jiayiCount">0</div>
+                <div class="label">家衣(族人)</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="keyiCount">0</div>
+                <div class="label">客衣(姻亲)</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="maleCount">0</div>
+                <div class="label">男性(考)</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="femaleCount">0</div>
+                <div class="label">女性(妣)</div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="sidebar-title">
+                    <span>📋</span> 族谱成员
+                </div>
+                
+                <div class="generation-selector">
+                    <label>按世代筛选</label>
+                    <select id="generationFilter" onchange="filterByGeneration()">
+                        <option value="">全部世代</option>
+                    </select>
+                </div>
+                
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索姓名、世代...">
+                </div>
+                
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">全部</button>
+                    <button class="filter-tab" data-filter="jiayi">家衣</button>
+                    <button class="filter-tab" data-filter="keyi">客衣</button>
+                </div>
+                
+                <div class="member-list" id="memberList"></div>
+            </aside>
+            
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">👤 成员详情</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="openAddModal()">➕ 添加</button>
+                            <button class="btn btn-secondary" onclick="editCurrentMember()">✏️ 编辑</button>
+                            <button class="btn btn-danger" onclick="deleteCurrentMember()">🗑️ 删除</button>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-view" id="detailView">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            <p>请选择左侧列表中的成员查看详情</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">🌳 族谱图谱</h2>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="exportPDF()">📄 导出PDF</button>
+                            <button class="btn btn-secondary" onclick="saveToFile()">💾 保存数据</button>
+                        </div>
+                    </div>
+                    <div class="tree-container" id="treeView">
+                        <div class="empty-state">
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑模态框 -->
+    <div class="modal-overlay" id="memberModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">添加成员</h3>
+                <button class="modal-close" onclick="closeModal()">×</button>
+            </div>
+            <form id="memberForm">
+                <input type="hidden" id="editId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>编号 *</label>
+                        <input type="text" id="memberId" required placeholder="如：00001">
+                    </div>
+                    <div class="form-group">
+                        <label>世代</label>
+                        <input type="text" id="generation" placeholder="如：七代、八代、十代">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>称呼 *</label>
+                        <input type="text" id="title" required placeholder="如：高祖、堂伯、堂叔">
+                    </div>
+                    <div class="form-group">
+                        <label>性别 *</label>
+                        <select id="sex" required>
+                            <option value="male">男 (考)</option>
+                            <option value="female">女 (妣)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>姓氏 *</label>
+                        <input type="text" id="surname" required placeholder="如：刘">
+                    </div>
+                    <div class="form-group">
+                        <label>名字 *</label>
+                        <input type="text" id="name" required placeholder="如：彰德">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>类型 *</label>
+                        <select id="category" required>
+                            <option value="jiayi">家衣(族人)</option>
+                            <option value="keyi">客衣(姻亲)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>母亲姓氏</label>
+                        <input type="text" id="motherSurname" placeholder="如：卢氏">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="remark" rows="2" placeholder="其他信息"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        let initialData = {
+  "familyData": [
+    {"id": "00001", "generation": "七代", "title": "高祖", "titleType": "考", "surname": "刘", "motherSurname": "卢氏", "name": "彰德", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00002", "generation": "八代", "title": "高祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "遜志", "category": "jiayi", "sex": "male", "remark": "维明、存顺、光宋、培垣"},
+    {"id": "00003", "generation": "堂高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "環琽", "category": "jiayi", "sex": "female", "remark": "家先"},
+    {"id": "00004", "generation": "堂高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "焕南", "category": "jiayi", "sex": "female", "remark": "伍氏、赵氏、周氏、鄧氏"},
+    {"id": "00005", "generation": "堂高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "見作", "category": "jiayi", "sex": "female", "remark": "曹氏"},
+    {"id": "00006", "generation": "堂高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "正本", "category": "jiayi", "sex": "female", "remark": "周氏"},
+    {"id": "00007", "generation": "堂高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "稱奇", "category": "jiayi", "sex": "female", "remark": "廖氏"},
+    {"id": "00008", "generation": "高祖", "title": "妣考", "titleType": "妣", "surname": "刘", "motherSurname": "", "name": "孔庸", "category": "jiayi", "sex": "female", "remark": "黄周氏"},
+    {"id": "00009", "generation": "九代", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "吉元", "category": "jiayi", "sex": "male", "remark": "赵氏"},
+    {"id": "00010", "generation": "", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "恢光", "category": "jiayi", "sex": "male", "remark": "郭氏"},
+    {"id": "00011", "generation": "", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "竹庭", "category": "jiayi", "sex": "male", "remark": "兰氏"},
+    {"id": "00012", "generation": "", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "炳明", "category": "jiayi", "sex": "male", "remark": "吴氏"},
+    {"id": "00013", "generation": "", "title": "曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "楚峰", "category": "jiayi", "sex": "male", "remark": "赵氏"},
+    {"id": "00014", "generation": "", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "桂荣", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00015", "generation": "", "title": "堂曾祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "至道", "category": "jiayi", "sex": "male", "remark": "陈氏、吴氏"},
+    {"id": "00016", "generation": "十代", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "進科", "category": "jiayi", "sex": "male", "remark": "廖氏、张氏"},
+    {"id": "00017", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "培垣", "category": "jiayi", "sex": "male", "remark": "周氏"},
+    {"id": "00018", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "友贤", "category": "jiayi", "sex": "male", "remark": "胡氏"},
+    {"id": "00019", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "汉臣", "category": "jiayi", "sex": "male", "remark": "吴氏"},
+    {"id": "00020", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "岳亭", "category": "jiayi", "sex": "male", "remark": "李氏"},
+    {"id": "00021", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "致和", "category": "jiayi", "sex": "male", "remark": "周氏"},
+    {"id": "00022", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "培本", "category": "jiayi", "sex": "male", "remark": "周氏"},
+    {"id": "00023", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "先绪", "category": "jiayi", "sex": "male", "remark": "李氏、赵氏"},
+    {"id": "00024", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "焕藜", "category": "jiayi", "sex": "male", "remark": "符氏、李氏"},
+    {"id": "00025", "generation": "", "title": "顕祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "赞坤", "category": "jiayi", "sex": "male", "remark": "周氏、赵氏"},
+    {"id": "00026", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "渠清", "category": "jiayi", "sex": "male", "remark": "胡氏"},
+    {"id": "00027", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "徴祥", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00028", "generation": "", "title": "嫡堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "光完", "category": "jiayi", "sex": "male", "remark": "唐氏"},
+    {"id": "00029", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "纯大", "category": "jiayi", "sex": "male", "remark": "周氏"},
+    {"id": "00030", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "香早", "category": "jiayi", "sex": "male", "remark": "朱氏"},
+    {"id": "00031", "generation": "", "title": "堂祖", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "坤贤", "category": "jiayi", "sex": "male", "remark": "周氏"},
+    {"id": "00032", "generation": "十一代", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "紫元", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00033", "generation": "", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "迎春", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00034", "generation": "", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "仲堂", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00035", "generation": "", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "少堂", "category": "jiayi", "sex": "male", "remark": "廖氏"},
+    {"id": "00036", "generation": "", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "華堂", "category": "jiayi", "sex": "male", "remark": "彭氏"},
+    {"id": "00037", "generation": "", "title": "顕考", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "密堂", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00038", "generation": "", "title": "脉伯父", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "仁堂", "category": "jiayi", "sex": "male", "remark": "王氏"},
+    {"id": "00039", "generation": "", "title": "堂叔", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "友茫", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00040", "generation": "", "title": "堂伯", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "本贤", "category": "jiayi", "sex": "male", "remark": "陈氏"},
+    {"id": "00041", "generation": "", "title": "脉伯父", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "富本", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00042", "generation": "", "title": "堂叔父", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "友典", "category": "jiayi", "sex": "male", "remark": ""},
+    {"id": "00043", "generation": "十二代", "title": "堂兄", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "和平", "category": "jiayi", "sex": "male", "remark": "老大人"},
+    {"id": "00045", "generation": "", "title": "堂叔嫂", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "", "category": "keyi", "sex": "female", "remark": "母胡氏"},
+    {"id": "00046", "generation": "", "title": "叔外公", "titleType": "考", "surname": "熊", "motherSurname": "", "name": "玉成", "category": "keyi", "sex": "male", "remark": "老大人"},
+    {"id": "00047", "generation": "", "title": "姻伯父", "titleType": "考", "surname": "邵", "motherSurname": "", "name": "凯勤", "category": "keyi", "sex": "male", "remark": "老大人"},
+    {"id": "00048", "generation": "", "title": "姻伯父", "titleType": "考", "surname": "邵", "motherSurname": "", "name": "林生", "category": "keyi", "sex": "male", "remark": "母刘桂英"},
+    {"id": "00049", "generation": "", "title": "妹婿", "titleType": "考", "surname": "李", "motherSurname": "", "name": "世云", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00050", "generation": "", "title": "外祖父", "titleType": "考", "surname": "李", "motherSurname": "", "name": "少和", "category": "keyi", "sex": "male", "remark": "母彭氏、杨氏"},
+    {"id": "00051", "generation": "", "title": "祖父", "titleType": "考", "surname": "杨", "motherSurname": "", "name": "光辉", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00052", "generation": "", "title": "祖父", "titleType": "考", "surname": "胡", "motherSurname": "", "name": "庭四", "category": "keyi", "sex": "male", "remark": "母彭氏"},
+    {"id": "00053", "generation": "", "title": "姨夫", "titleType": "考", "surname": "邹", "motherSurname": "", "name": "南生", "category": "keyi", "sex": "male", "remark": "母周氏"},
+    {"id": "00054", "generation": "", "title": "堂姐夫", "titleType": "考", "surname": "郭", "motherSurname": "", "name": "俊登", "category": "keyi", "sex": "male", "remark": "母刘氏"},
+    {"id": "00055", "generation": "", "title": "堂兄", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "检生", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00056", "generation": "", "title": "姻伯父", "titleType": "考", "surname": "周", "motherSurname": "", "name": "會林", "category": "keyi", "sex": "male", "remark": "母符氏"},
+    {"id": "00057", "generation": "", "title": "师祖", "titleType": "考", "surname": "廖", "motherSurname": "", "name": "仲贤", "category": "keyi", "sex": "male", "remark": "母王氏"},
+    {"id": "00058", "generation": "", "title": "岳祖父", "titleType": "考", "surname": "邵", "motherSurname": "", "name": "安怀", "category": "keyi", "sex": "male", "remark": "母王氏"},
+    {"id": "00059", "generation": "", "title": "姨父", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "国三", "category": "keyi", "sex": "male", "remark": "母周氏"},
+    {"id": "00060", "generation": "", "title": "表姐夫", "titleType": "考", "surname": "周", "motherSurname": "", "name": "应华", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00061", "generation": "", "title": "舅祖母", "titleType": "考", "surname": "周", "motherSurname": "", "name": "天一", "category": "keyi", "sex": "female", "remark": "母廖氏"},
+    {"id": "00062", "generation": "", "title": "外祖公", "titleType": "考", "surname": "周", "motherSurname": "", "name": "辛垣", "category": "keyi", "sex": "male", "remark": "母赵氏、杨氏"},
+    {"id": "00063", "generation": "", "title": "姑公", "titleType": "考", "surname": "周", "motherSurname": "", "name": "炳军", "category": "keyi", "sex": "male", "remark": "母刘氏"},
+    {"id": "00064", "generation": "", "title": "叔舅父", "titleType": "考", "surname": "周", "motherSurname": "", "name": "德生", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00065", "generation": "", "title": "舅父", "titleType": "考", "surname": "熊", "motherSurname": "", "name": "運祥", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00066", "generation": "", "title": "外公", "titleType": "考", "surname": "熊", "motherSurname": "", "name": "梅生", "category": "keyi", "sex": "male", "remark": "母张氏"},
+    {"id": "00067", "generation": "", "title": "外公", "titleType": "考", "surname": "周", "motherSurname": "", "name": "桂生", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00068", "generation": "", "title": "外祖公", "titleType": "考", "surname": "熊", "motherSurname": "", "name": "啟十", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00069", "generation": "", "title": "姑父", "titleType": "考", "surname": "陈", "motherSurname": "", "name": "德和", "category": "keyi", "sex": "male", "remark": "母刘菊兰"},
+    {"id": "00070", "generation": "", "title": "姐", "titleType": "考", "surname": "杨", "motherSurname": "", "name": "刘氏爱云", "category": "keyi", "sex": "female", "remark": ""},
+    {"id": "00071", "generation": "", "title": "叔亲家", "titleType": "考", "surname": "肖", "motherSurname": "", "name": "俭洋", "category": "keyi", "sex": "male", "remark": ""},
+    {"id": "00072", "generation": "", "title": "表兄", "titleType": "考", "surname": "刘", "motherSurname": "", "name": "金成", "category": "keyi", "sex": "male", "remark": ""}
+  ]
+};
+
+        let familyData = [];
+        let currentFilter = 'all';
+        let selectedMemberId = null;
+        
+        // 加载数据
+        async function loadData() {
+            // 首先使用内嵌数据
+            familyData = initialData.familyData;
+            
+            // 尝试从JSON文件加载（服务器环境）
+            try {
+                const response = await fetch('family-data.json');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.familyData && data.familyData.length > 0) {
+                        familyData = data.familyData;
+                    }
+                }
+            } catch (e) {
+                console.log('使用内嵌初始数据');
+            }
+            
+            updateStats();
+            renderGenerationFilter();
+            renderMemberList();
+            renderTreeView();
+        }
+        
+        // 保存数据到文件
+        function saveToFile() {
+            const data = { familyData: familyData };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'family-data.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('数据已保存为 family-data.json');
+        }
+        
+        // 显示提示
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        // 更新统计
+        function updateStats() {
+            const total = familyData.length;
+            const jiayi = familyData.filter(m => m.category === 'jiayi').length;
+            const keyi = familyData.filter(m => m.category === 'keyi').length;
+            const male = familyData.filter(m => m.sex === 'male').length;
+            const female = familyData.filter(m => m.sex === 'female').length;
+            
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('jiayiCount').textContent = jiayi;
+            document.getElementById('keyiCount').textContent = keyi;
+            document.getElementById('maleCount').textContent = male;
+            document.getElementById('femaleCount').textContent = female;
+        }
+        
+        // 渲染世代筛选器
+        function renderGenerationFilter() {
+            const generations = [...new Set(familyData.map(m => m.generation).filter(g => g))].sort((a, b) => {
+                const order = ['七代', '八代', '九代', '十代', '十一代', '十二代', '十三代', '十四代', '十五代'];
+                return order.indexOf(a) - order.indexOf(b);
+            });
+            
+            const select = document.getElementById('generationFilter');
+            select.innerHTML = '<option value="">全部世代</option>' + 
+                generations.map(g => `<option value="${g}">${g}</option>`).join('');
+        }
+        
+        // 按世代筛选
+        function filterByGeneration() {
+            renderMemberList();
+        }
+        
+        // 渲染成员列表
+        function renderMemberList() {
+            const list = document.getElementById('memberList');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const genFilter = document.getElementById('generationFilter').value;
+            
+            let filtered = familyData.filter(m => {
+                const matchesFilter = currentFilter === 'all' || m.category === currentFilter;
+                const matchesSearch = !searchTerm || 
+                    m.name.toLowerCase().includes(searchTerm) ||
+                    m.generation.toLowerCase().includes(searchTerm) ||
+                    m.title.toLowerCase().includes(searchTerm);
+                const matchesGen = !genFilter || m.generation === genFilter;
+                return matchesFilter && matchesSearch && matchesGen;
+            });
+            
+            if (filtered.length === 0) {
+                list.innerHTML = '<div class="empty-state" style="padding: 30px;"><p>暂无数据</p></div>';
+                return;
+            }
+            
+            list.innerHTML = filtered.map(m => `
+                <div class="member-item ${m.id === selectedMemberId ? 'selected' : ''}" onclick="selectMember('${m.id}')">
+                    <span class="sex-icon">${m.sex === 'male' ? '👨' : '👩'}</span>
+                    <div class="info">
+                        <div class="name">${m.surname}${m.name}</div>
+                        <div class="meta">${m.generation || ''} ${m.title} ${m.motherSurname ? '(' + m.motherSurname + ')' : ''}</div>
+                    </div>
+                    <span class="tag ${m.category}">${m.category === 'jiayi' ? '家衣' : '客衣'}</span>
+                </div>
+            `).join('');
+        }
+        
+        // 选择成员
+        function selectMember(id) {
+            selectedMemberId = id;
+            renderMemberList();
+            renderDetailView();
+            highlightInTree(id);
+        }
+        
+        // 高亮图谱中的成员
+        function highlightInTree(id) {
+            document.querySelectorAll('.tree-member').forEach(el => el.classList.remove('selected'));
+            const treeEl = document.querySelector(`.tree-member[data-id="${id}"]`);
+            if (treeEl) {
+                treeEl.classList.add('selected');
+                treeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+        
+        // 渲染详情视图
+        function renderDetailView() {
+            const container = document.getElementById('detailView');
+            const member = familyData.find(m => m.id === selectedMemberId);
+            
+            if (!member) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <p>请选择左侧列表中的成员查看详情</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="detail-section">
+                    <h3>基本信息</h3>
+                    <div class="detail-item">
+                        <span class="label">编号</span>
+                        <span class="value">${member.id}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">姓名</span>
+                        <span class="value">${member.surname}${member.name}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">称呼</span>
+                        <span class="value">${member.title}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">性别</span>
+                        <span class="value">${member.sex === 'male' ? '男 (考)' : '女 (妣)'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">类型</span>
+                        <span class="value">${member.category === 'jiayi' ? '家衣(族人)' : '客衣(姻亲)'}</span>
+                    </div>
+                </div>
+                <div class="detail-section">
+                    <h3>族谱信息</h3>
+                    <div class="detail-item">
+                        <span class="label">世代</span>
+                        <span class="value">${member.generation || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">母亲姓氏</span>
+                        <span class="value">${member.motherSurname || '-'}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">备注</span>
+                        <span class="value">${member.remark || '-'}</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // 渲染树形图谱
+        function renderTreeView() {
+            const container = document.getElementById('treeView');
+            const generations = ['七代', '八代', '九代', '十代', '十一代', '十二代'];
+            
+            let html = '';
+            generations.forEach(gen => {
+                const members = familyData.filter(m => m.generation === gen && m.category === 'jiayi');
+                if (members.length > 0) {
+                    html += `
+                        <div class="generation-row">
+                            <div class="generation-label">${gen}</div>
+                            <div class="members-row">
+                                ${members.map(m => `
+                                    <div class="tree-member ${m.sex} ${m.id === selectedMemberId ? 'selected' : ''}" 
+                                         data-id="${m.id}" onclick="selectMember('${m.id}')">
+                                        <div class="sex-badge">${m.sex === 'male' ? '男' : '女'}</div>
+                                        <div class="title">${m.title}</div>
+                                        <div class="name">${m.surname}${m.name}</div>
+                                        ${m.motherSurname ? `<div class="mother">(${m.motherSurname})</div>` : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            // 客衣
+            const keyiMembers = familyData.filter(m => m.category === 'keyi');
+            if (keyiMembers.length > 0) {
+                html += `
+                    <div class="generation-row">
+                        <div class="generation-label" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">客衣</div>
+                        <div class="members-row">
+                            ${keyiMembers.map(m => `
+                                <div class="tree-member ${m.sex} ${m.id === selectedMemberId ? 'selected' : ''}" 
+                                     data-id="${m.id}" onclick="selectMember('${m.id}')">
+                                    <div class="sex-badge">${m.sex === 'male' ? '男' : '女'}</div>
+                                    <div class="title">${m.title}</div>
+                                    <div class="name">${m.surname}${m.name}</div>
+                                    ${m.remark ? `<div class="mother">${m.remark}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html || '<div class="empty-state"><p>暂无数据</p></div>';
+        }
+        
+        // 打开添加模态框
+        function openAddModal(presetGeneration = '') {
+            document.getElementById('modalTitle').textContent = '添加成员';
+            document.getElementById('memberForm').reset();
+            document.getElementById('editId').value = '';
+            if (presetGeneration) {
+                document.getElementById('generation').value = presetGeneration;
+            }
+            document.getElementById('surname').value = '刘';
+            document.getElementById('memberModal').classList.add('active');
+        }
+        
+        // 打开编辑模态框
+        function editCurrentMember() {
+            if (!selectedMemberId) {
+                showToast('请先选择一个成员', 'error');
+                return;
+            }
+            
+            const member = familyData.find(m => m.id === selectedMemberId);
+            if (!member) return;
+            
+            document.getElementById('modalTitle').textContent = '编辑成员';
+            document.getElementById('editId').value = member.id;
+            document.getElementById('memberId').value = member.id;
+            document.getElementById('generation').value = member.generation;
+            document.getElementById('title').value = member.title;
+            document.getElementById('sex').value = member.sex;
+            document.getElementById('surname').value = member.surname;
+            document.getElementById('category').value = member.category;
+            document.getElementById('motherSurname').value = member.motherSurname;
+            document.getElementById('name').value = member.name;
+            document.getElementById('remark').value = member.remark;
+            
+            document.getElementById('memberModal').classList.add('active');
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('memberModal').classList.remove('active');
+        }
+        
+        // 删除当前成员
+        function deleteCurrentMember() {
+            if (!selectedMemberId) {
+                showToast('请先选择一个成员', 'error');
+                return;
+            }
+            
+            if (confirm('确定要删除此成员吗？')) {
+                familyData = familyData.filter(m => m.id !== selectedMemberId);
+                selectedMemberId = null;
+                updateStats();
+                renderMemberList();
+                renderDetailView();
+                renderTreeView();
+                showToast('删除成功');
+            }
+        }
+        
+        // 表单提交
+        document.getElementById('memberForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editId').value;
+            const memberData = {
+                id: document.getElementById('memberId').value,
+                generation: document.getElementById('generation').value,
+                title: document.getElementById('title').value,
+                titleType: document.getElementById('sex').value === 'male' ? '考' : '妣',
+                sex: document.getElementById('sex').value,
+                surname: document.getElementById('surname').value,
+                category: document.getElementById('category').value,
+                motherSurname: document.getElementById('motherSurname').value,
+                name: document.getElementById('name').value,
+                remark: document.getElementById('remark').value
+            };
+            
+            if (editId) {
+                const index = familyData.findIndex(m => m.id === editId);
+                if (index !== -1) {
+                    familyData[index] = { ...familyData[index], ...memberData };
+                    showToast('更新成功');
+                }
+            } else {
+                if (familyData.some(m => m.id === memberData.id)) {
+                    showToast('编号已存在', 'error');
+                    return;
+                }
+                familyData.push(memberData);
+                showToast('添加成功');
+            }
+            
+            updateStats();
+            renderGenerationFilter();
+            renderMemberList();
+            renderDetailView();
+            renderTreeView();
+            closeModal();
+        });
+        
+        // 导出PDF
+        function exportPDF() {
+            const printWindow = window.open('', '_blank');
+            
+            let jiayiHtml = familyData.filter(m => m.category === 'jiayi').map(m => `
+                <tr>
+                    <td>${m.id}</td>
+                    <td>${m.generation || '-'}</td>
+                    <td>${m.title}</td>
+                    <td>${m.surname}${m.name}</td>
+                    <td>${m.motherSurname || '-'}</td>
+                    <td>${m.remark || '-'}</td>
+                </tr>
+            `).join('');
+            
+            let keyiHtml = familyData.filter(m => m.category === 'keyi').map(m => `
+                <tr>
+                    <td>${m.title}</td>
+                    <td>${m.surname}${m.name}</td>
+                    <td>${m.remark || '-'}</td>
+                </tr>
+            `).join('');
+            
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <title>刘氏族谱</title>
+                    <style>
+                        body { 
+                            font-family: 'Microsoft YaHei', 'SimSun', sans-serif; 
+                            padding: 40px;
+                            color: #333;
+                        }
+                        h1 { 
+                            text-align: center; 
+                            color: #8b4513;
+                            border-bottom: 3px solid #daa520;
+                            padding-bottom: 20px;
+                        }
+                        h2 { 
+                            color: #8b4513; 
+                            margin-top: 30px;
+                            border-left: 4px solid #daa520;
+                            padding-left: 15px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            margin: 20px 0;
+                        }
+                        th, td { 
+                            border: 1px solid #ddd; 
+                            padding: 12px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background: #daa520; 
+                            color: white;
+                        }
+                        tr:nth-child(even) { 
+                            background: #f9f9f9; 
+                        }
+                        .stats {
+                            text-align: center;
+                            color: #888;
+                            margin-bottom: 30px;
+                        }
+                        @media print {
+                            body { padding: 20px; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1>刘氏族谱</h1>
+                    <div class="stats">
+                        <p>导出时间: ${new Date().toLocaleString()}</p>
+                        <p>总计: ${familyData.length} 人 (家衣 ${familyData.filter(m => m.category === 'jiayi').length} 人, 客衣 ${familyData.filter(m => m.category === 'keyi').length} 人)</p>
+                    </div>
+                    
+                    <h2>【家衣(族人)】</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>编号</th>
+                                <th>世代</th>
+                                <th>称呼</th>
+                                <th>姓名</th>
+                                <th>母亲姓氏</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>${jiayiHtml || '<tr><td colspan="6" style="text-align:center;">暂无数据</td></tr>'}</tbody>
+                    </table>
+                    
+                    <h2>【客衣(姻亲)】</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>称呼</th>
+                                <th>姓名</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>${keyiHtml || '<tr><td colspan="3" style="text-align:center;">暂无数据</td></tr>'}</tbody>
+                    </table>
+                    
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+        
+        // 事件监听
+        document.getElementById('searchInput').addEventListener('input', renderMemberList);
+        
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                renderMemberList();
+            });
+        });
+        
+        document.getElementById('memberModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+        
+        // 初始化
+        loadData();
+    </script>
+</body>
+</html>
